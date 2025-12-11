@@ -97,7 +97,8 @@ EcoFairEU/
 
 - **What it does**: Defines the `EcoFairEU` neural network class
 - **Architecture**:
-  - LSTM (3 → 32 hidden units) for temporal patterns
+  - LSTM (20 → 128 hidden units, dropout=0.2) for temporal patterns in atmospheric chemistry
+  - Ridge regression (alpha=1.0) for stable baseline
   - Linear layer (32 → 1) for prediction
   - Sklearn LinearRegression for baseline shallow model
   - Hybrid ensemble: 70% LSTM + 30% Linear (configurable with `use_hybrid` parameter)
@@ -294,34 +295,59 @@ python src/analyze_results_final.py
 ### Hybrid EcoFairEU Model
 
 ```format
-Input: [batch, 24, 3]  (24-hour window, 3 features: pm25, no2, hour)
+Input: [batch, 24, 20]  (24-hour window, 20 atmospheric features)
     ↓
-┌─────────────────────────────────────────┐
-│  Deep Branch (LSTM)                     │
-│  ├─ LSTM(3 → 32)                        │
-│  └─ Linear(32 → 1)                      │
-└─────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│  Deep Branch (LSTM)                                     │
+│  ├─ LSTM(20 → 128, dropout=0.2)                         │
+│  └─ Linear(128 → 1)                                     │
+└─────────────────────────────────────────────────────────┘
     ↓ (70% weight)
     
-┌─────────────────────────────────────────┐
-│  Shallow Branch (Linear Regression)     │
-│  └─ Sklearn LinearRegression            │
-└─────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│  Shallow Branch (Ridge Regression)                      │
+│  └─ Sklearn Ridge(alpha=1.0)                            │
+└─────────────────────────────────────────────────────────┘
     ↓ (30% weight)
     
-    Ensemble Prediction = 0.7 * LSTM + 0.3 * Linear
+    Ensemble Prediction = 0.7 * LSTM + 0.3 * Ridge
     
-┌─────────────────────────────────────────┐
-│  Fairness Constraint                    │
-│  Loss = MSE + fair_weight * |mean(rural) - mean(urban)| │
-└─────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│                 Fairness Constraint                     │
+│  Loss = MSE + fair_weight * |RMSE_rural - RMSE_urban|   │
+└─────────────────────────────────────────────────────────┘
 ```
+
+### Input Features (20 total)
+
+**Pollutants (10):**
+
+- PM2.5, PM10
+- NO₂, NOₓ, NO
+- O₃, SO₂, SO
+- CO, NH₃
+
+**VOC/BTEX (4):**
+
+- VOC index
+- Benzene (C₆H₆)
+- Toluene
+- Xylenes
+
+**Meteorology (6):**
+
+- Temperature
+- Humidity
+- Wind speed
+- Wind direction
+- Solar radiation
+- Pressure
 
 ### Why Hybrid?
 
-- **LSTM**: Captures temporal dependencies in air quality
-- **Linear**: Provides stable baseline, regularizes deep model
-- **Ensemble**: Balances expressiveness and robustness
+- **LSTM**: Captures temporal dependencies and non-linear interactions in atmospheric chemistry
+- **Ridge**: Provides stable baseline with L2 regularization, prevents overfitting
+- **Ensemble**: Balances expressiveness and robustness, especially with high-dimensional input
 
 ### Why Fairness Constraint?
 
