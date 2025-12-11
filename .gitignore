@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Project-specific
+# Large checkpoint files (can be regenerated)
+experiments/checkpoints/*.pt
+
+# Log files (can be regenerated)
+experiments/logs/*.log
+
+# Temporary debug/test files
+debug_*.py
+test_*.py
+check_*.py
+*_output.log
+
+# Data files (too large for git)
+data/raw/*.csv
+data/process/*.pkl
+data/*.zip
+
+# Results (optional - keep JSON, ignore large plots if needed)
+# experiments/results/*.png
+# experiments/results/*.html
+
+# OS
+.DS_Store
+Thumbs.db
